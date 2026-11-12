@@ -48,6 +48,7 @@ public class CatServerConfig {
     public boolean enableAdyeshachCompatible = true;
     public boolean enableChemdahCompatible = true;
     public boolean enableDungeonPlusCompatible = true;
+    public boolean enableEssentialsLegacyCurrencyCompatible = true;
     public List<String> disableHopperMoveEventWorlds = Lists.<String>newArrayList();
 
     public boolean waitForgeServerChatEvent = false;
@@ -120,6 +121,7 @@ public class CatServerConfig {
         enableAdyeshachCompatible = getOrWriteBooleanConfig("plugin.patcher.enableAdyeshachCompatible", enableAdyeshachCompatible);
         enableChemdahCompatible = getOrWriteBooleanConfig("plugin.patcher.enableChemdahCompatible", enableChemdahCompatible);
         enableDungeonPlusCompatible = getOrWriteBooleanConfig("plugin.patcher.enableDungeonPlusCompatible", enableDungeonPlusCompatible);
+        enableEssentialsLegacyCurrencyCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableEssentialsLegacyCurrencyCompatible", enableEssentialsLegacyCurrencyCompatible);
         disableHopperMoveEventWorlds = getOrWriteStringListConfig("plugin.disableHopperMoveEventWorlds", disableHopperMoveEventWorlds);
         // async
         waitForgeServerChatEvent = getOrWriteBooleanConfig("async.waitForgeServerChatEvent", waitForgeServerChatEvent);

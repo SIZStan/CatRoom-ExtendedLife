@@ -1,5 +1,6 @@
 package org.bukkit.plugin.java;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,8 +27,10 @@ import org.apache.commons.lang3.Validate;
 import org.bukkit.plugin.InvalidPluginException;
 import org.bukkit.plugin.PluginDescriptionFile;
 
+import catserver.server.CatServer;
 import catserver.server.patcher.IPatcher;
 import catserver.server.patcher.PatcherManager;
+import catserver.server.patcher.java25.Java25PluginPatcher;
 import catserver.server.remapper.*;
 
 import net.md_5.specialsource.JarMapping;
@@ -57,6 +60,7 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
     private JarMapping jarMapping;
 
     private IPatcher patcher;
+    private final Java25PluginPatcher java25Patcher;
 
     private ConcurrentSet<Package> fixedPackages = new ConcurrentSet<Package>();
 
@@ -81,6 +85,9 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
         this.remapper = new CatServerRemapper(jarMapping);
 
         this.patcher = PatcherManager.getPluginPatcher(description.getName());
+        this.java25Patcher = Java25PluginPatcher.prepare(description.getName(), description.getVersion(), jar,
+                CatServer.getConfig().enableEssentialsLegacyCurrencyCompatible, Runtime.version().feature(),
+                message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
 
         try {
             Class<?> jarClass;
@@ -194,8 +201,14 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
                     JarURLConnection jarURLConnection = (JarURLConnection) url.openConnection(); // parses only
                     URL jarURL = jarURLConnection.getJarFileURL();
 
-                    // Remap the classes
-                    byte[] bytecode = this.remapper.remapClassFile(stream, RuntimeRepo.getInstance());
+                    // Remap the classes. Java 25 patches replace the original bytes before remap.
+                    byte[] java25Class = java25Patcher == null ? null : java25Patcher.getPatchedClass(name);
+                    InputStream classStream = stream;
+                    if (java25Class != null) {
+                        stream.close();
+                        classStream = new ByteArrayInputStream(java25Class);
+                    }
+                    byte[] bytecode = this.remapper.remapClassFile(classStream, RuntimeRepo.getInstance());
                     if (this.patcher != null) bytecode = this.patcher.transform(name.replace("/", "."), bytecode);
                     bytecode = ReflectionTransformer.transform(bytecode);
                     bytecode = GuavaFuturesFix.transform(bytecode); // CREF - Commented in GuavaFuturesFix
