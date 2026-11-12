@@ -668,7 +668,7 @@
  
          this.profiler.startSection("tallying");
          this.tickTimeArray[this.tickCounter % 100] = System.nanoTime() - i;
-@@ -701,43 +901,74 @@
+@@ -701,43 +901,78 @@
  
          this.profiler.endSection();
          this.profiler.endSection();
@@ -731,7 +731,11 @@
 +            // CraftBukkit start
 +            // if (id == 0 || this.getAllowNether())
 +            // {
-+                WorldServer worldserver = net.minecraftforge.common.DimensionManager.getWorld(id);
++                WorldServer worldserver = catserver.server.patcher.PatcherManager.resolveDungeonPlusWorldForTick(this, id);
++                if (worldserver == null)
++                {
++                    continue;
++                }
 +
 +                net.minecraft.tileentity.TileEntityHopper.skipHopperEvents = org.bukkit.event.inventory.InventoryMoveItemEvent.getHandlerList().getRegisteredListeners().length == 0 || catserver.server.CatServer.getConfig().disableHopperMoveEventWorlds.contains("*") || catserver.server.CatServer.getConfig().disableHopperMoveEventWorlds.contains(worldserver.getWorld().getName()); // CatServer
 +
@@ -761,7 +765,7 @@
  
                  try
                  {
-@@ -761,16 +992,20 @@
+@@ -761,16 +996,20 @@
                      throw new ReportedException(crashreport1);
                  }
  
@@ -784,7 +788,7 @@
          this.profiler.endStartSection("connection");
          this.getNetworkSystem().networkTick();
          this.profiler.endStartSection("players");
-@@ -801,6 +1036,20 @@
+@@ -801,6 +1040,20 @@
      @SideOnly(Side.SERVER)
      public static void main(String[] p_main_0_)
      {
@@ -805,7 +809,7 @@
          Bootstrap.register();
  
          try
-@@ -808,110 +1057,31 @@
+@@ -808,110 +1061,31 @@
              boolean flag = true;
              String s = null;
              String s1 = ".";
@@ -934,7 +938,7 @@
          }
          catch (Exception exception)
          {
-@@ -921,8 +1091,11 @@
+@@ -921,8 +1095,11 @@
  
      public void startServerThread()
      {
@@ -947,7 +951,7 @@
      }
  
      public File getFile(String fileName)
-@@ -943,14 +1116,18 @@
+@@ -943,14 +1120,18 @@
  
      public WorldServer getWorld(int dimension)
      {
@@ -974,7 +978,7 @@
      }
  
      public String getMinecraftVersion()
-@@ -981,7 +1158,8 @@
+@@ -981,7 +1162,8 @@
      @SideOnly(Side.SERVER)
      public boolean isDebuggingEnabled()
      {
@@ -984,7 +988,7 @@
      }
  
      @SideOnly(Side.SERVER)
-@@ -1001,7 +1179,8 @@
+@@ -1001,7 +1183,8 @@
  
      public String getServerModName()
      {
@@ -994,7 +998,7 @@
      }
  
      public CrashReport addServerInfoToCrashReport(CrashReport report)
-@@ -1038,7 +1217,7 @@
+@@ -1038,7 +1221,7 @@
  
      public List<String> getTabCompletions(ICommandSender sender, String input, @Nullable BlockPos pos, boolean hasTargetBlock)
      {
@@ -1003,7 +1007,7 @@
          boolean flag = input.startsWith("/");
  
          if (flag)
-@@ -1055,11 +1234,9 @@
+@@ -1055,11 +1238,9 @@
              {
                  if (CommandBase.doesStringStartWith(s2, s1))
                  {
@@ -1016,7 +1020,7 @@
          }
          else
          {
-@@ -1072,22 +1249,24 @@
+@@ -1072,22 +1253,24 @@
                  {
                      if (flag1 && !hasTargetBlock)
                      {
@@ -1046,7 +1050,7 @@
      }
  
      @Override
-@@ -1099,7 +1278,8 @@
+@@ -1099,7 +1282,8 @@
      @Override
      public void sendMessage(ITextComponent component)
      {
@@ -1056,7 +1060,7 @@
      }
  
      @Override
-@@ -1174,7 +1354,7 @@
+@@ -1174,7 +1358,7 @@
  
      public void setDifficultyForAllWorlds(EnumDifficulty difficulty)
      {
@@ -1065,7 +1069,7 @@
          {
              if (worldserver != null)
              {
-@@ -1257,9 +1437,9 @@
+@@ -1257,9 +1441,9 @@
          playerSnooper.addClientStat("avg_tick_ms", (int)(MathHelper.average(this.tickTimeArray) * 1.0E-6));
          int i = 0;
  
@@ -1077,7 +1081,7 @@
              {
                  if (worldserver != null)
                  {
-@@ -1299,7 +1479,8 @@
+@@ -1299,7 +1483,8 @@
  
      public boolean isServerInOnlineMode()
      {
@@ -1087,7 +1091,7 @@
      }
  
      public void setOnlineMode(boolean online)
-@@ -1394,12 +1575,12 @@
+@@ -1394,12 +1579,12 @@
  
      public void setPlayerList(PlayerList list)
      {
@@ -1102,7 +1106,7 @@
          {
              worldserver.getWorldInfo().setGameType(gameMode);
          }
-@@ -1442,7 +1623,7 @@
+@@ -1442,7 +1627,7 @@
      @Override
      public World getEntityWorld()
      {
@@ -1111,7 +1115,7 @@
      }
  
      @SideOnly(Side.SERVER)
-@@ -1515,7 +1696,7 @@
+@@ -1515,7 +1700,7 @@
      @Nullable
      public Entity getEntityFromUuid(UUID uuid)
      {
@@ -1120,7 +1124,7 @@
          {
              if (worldserver != null)
              {
-@@ -1534,7 +1715,7 @@
+@@ -1534,7 +1719,7 @@
      @Override
      public boolean sendCommandFeedback()
      {
@@ -1129,7 +1133,7 @@
      }
  
      @Override
-@@ -1543,6 +1724,11 @@
+@@ -1543,6 +1728,11 @@
          return this;
      }
  
@@ -1141,7 +1145,7 @@
      public int getMaxWorldSize()
      {
          return 29999984;
-@@ -1552,15 +1738,14 @@
+@@ -1552,15 +1742,14 @@
      {
          Validate.notNull(callable);
  
@@ -1162,7 +1166,7 @@
          }
          else
          {
-@@ -1570,7 +1755,7 @@
+@@ -1570,7 +1759,7 @@
              }
              catch (Exception exception)
              {
@@ -1171,7 +1175,7 @@
              }
          }
      }
-@@ -1612,12 +1797,12 @@
+@@ -1612,12 +1801,12 @@
  
      public AdvancementManager getAdvancementManager()
      {
@@ -1186,7 +1190,7 @@
      }
  
      public void reload()
-@@ -1625,7 +1810,7 @@
+@@ -1625,7 +1814,7 @@
          if (this.isCallingFromMinecraftThread())
          {
              this.getPlayerList().saveAllPlayerData();
@@ -1195,7 +1199,7 @@
              this.getAdvancementManager().reload();
              this.getFunctionManager().reload();
              this.getPlayerList().reloadResources();
-@@ -1634,5 +1819,10 @@
+@@ -1634,5 +1823,10 @@
          {
              this.addScheduledTask(this::reload);
          }

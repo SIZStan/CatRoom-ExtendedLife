@@ -224,8 +224,10 @@ public class DimensionManager
         }
         else
         {
-            FMLCommonHandler.instance().getMinecraftServerInstance().worldServerList.remove(getWorld(id)); // CatServer - remove world from our new world arraylist
-            worlds.remove(id);
+            WorldServer removed = worlds.remove(id);
+            if (removed != null) {
+                FMLCommonHandler.instance().getMinecraftServerInstance().worldServerList.remove(removed);
+            }
             server.worldTickTimes.remove(id);
             FMLLog.log.info("Unloading dimension {}", id);
         }

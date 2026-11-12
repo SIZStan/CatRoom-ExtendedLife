@@ -1,5 +1,6 @@
 package catserver.server;
 
+import catserver.server.patcher.PatcherManager;
 import com.google.common.collect.Lists;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -13,6 +14,7 @@ import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.ChunkWatchEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -173,6 +175,22 @@ public class CatServerEventHandler {
     @SubscribeEvent
     public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         Bukkit.getPluginManager().callEvent(new PlayerChangedWorldEvent((CraftPlayer) event.player.getBukkitEntity(), MinecraftServer.getServerInst().getWorldServer(event.fromDim).getWorld()));
+        PatcherManager.onAdyeshachPlayerViewContextChanged(event.player);
+    }
+
+    @SubscribeEvent
+    public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        PatcherManager.onAdyeshachPlayerViewContextChanged(event.player);
+    }
+
+    @SubscribeEvent
+    public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        PatcherManager.onAdyeshachPlayerViewContextChanged(event.player);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onChunkWatchLowest(ChunkWatchEvent.Watch event) {
+        PatcherManager.onAdyeshachChunkWatch(event);
     }
 
     public static class BukkitEventCapture<T extends Event> {

@@ -227,7 +227,21 @@
          }
  
          this.profiler.endStartSection("tickPending");
-@@ -224,20 +331,28 @@
+@@ -220,24 +327,41 @@
+         this.profiler.endStartSection("chunkMap");
+         this.playerChunkMap.tick();
+         this.profiler.endStartSection("village");
+-        this.villageCollection.tick();
++        String catserver$dpWorldName = this.worldInfo != null ? this.worldInfo.getWorldName() : "";
++        if (this.getWorld() != null)
++        {
++            catserver$dpWorldName = this.getWorld().getName();
++        }
++        boolean catserver$dpVillageGuard = catserver.server.patcher.PatcherManager.shouldDungeonPlusVillageCollectionNullGuard(catserver$dpWorldName);
++        if (!catserver$dpVillageGuard || this.villageCollection != null)
++        {
++            this.villageCollection.tick();
++        }
          this.villageSiege.tick();
          this.profiler.endStartSection("portalForcer");
          this.worldTeleporter.removeStalePortalLocations(this.getTotalWorldTime());
@@ -256,7 +270,7 @@
          return list != null && !list.isEmpty() ? list.contains(spawnListEntry) : false;
      }
  
-@@ -257,7 +372,7 @@
+@@ -257,7 +381,7 @@
                  {
                      i++;
                  }
@@ -265,7 +279,7 @@
                  {
                      j++;
                  }
-@@ -284,25 +399,29 @@
+@@ -284,25 +408,29 @@
  
      private void resetRainAndThunder()
      {
@@ -301,7 +315,7 @@
          }
          else
          {
-@@ -339,7 +458,7 @@
+@@ -339,7 +467,7 @@
      }
  
      @Override
@@ -310,7 +324,7 @@
      {
          return this.getChunkProvider().chunkExists(x, z);
      }
-@@ -348,7 +467,7 @@
+@@ -348,7 +476,7 @@
      {
          this.profiler.startSection("playerCheckLight");
  
@@ -319,7 +333,7 @@
          {
              int i = this.rand.nextInt(this.playerEntities.size());
              EntityPlayer entityplayer = this.playerEntities.get(i);
-@@ -382,7 +501,7 @@
+@@ -382,7 +510,7 @@
              boolean flag1 = this.isThundering();
              this.profiler.startSection("pollingChunks");
  
@@ -328,7 +342,7 @@
              {
                  this.profiler.startSection("getChunk");
                  Chunk chunk = iterator.next();
-@@ -392,9 +511,10 @@
+@@ -392,9 +520,10 @@
                  chunk.enqueueRelightChecks();
                  this.profiler.endStartSection("tickChunk");
                  chunk.onTick(false);
@@ -340,7 +354,7 @@
                  {
                      this.updateLCG = this.updateLCG * 3 + 1013904223;
                      int l = this.updateLCG >> 2;
-@@ -410,7 +530,7 @@
+@@ -410,7 +539,7 @@
                              entityskeletonhorse.setTrap(true);
                              entityskeletonhorse.setGrowingAge(0);
                              entityskeletonhorse.setPosition(blockpos.getX(), blockpos.getY(), blockpos.getZ());
@@ -349,7 +363,7 @@
                              this.addWeatherEffect(new EntityLightningBolt(this, blockpos.getX(), blockpos.getY(), blockpos.getZ(), true));
                          }
                          else
-@@ -422,21 +542,24 @@
+@@ -422,21 +551,24 @@
  
                  this.profiler.endStartSection("iceandsnow");
  
@@ -377,7 +391,7 @@
                      }
  
                      if (flag && this.getBiome(blockpos2).canRain())
-@@ -537,7 +660,10 @@
+@@ -537,7 +669,10 @@
          {
              if (blockIn.requiresUpdates())
              {
@@ -389,7 +403,7 @@
                  {
                      IBlockState iblockstate = this.getBlockState(pos);
  
-@@ -574,6 +700,7 @@
+@@ -574,6 +709,7 @@
      @Override
      public void scheduleBlockUpdate(BlockPos pos, Block blockIn, int delay, int priority)
      {
@@ -397,7 +411,7 @@
          NextTickListEntry nextticklistentry = new NextTickListEntry(pos, blockIn);
          nextticklistentry.setPriority(priority);
          Material material = blockIn.getDefaultState().getMaterial();
-@@ -593,9 +720,9 @@
+@@ -593,9 +729,9 @@
      @Override
      public void updateEntities()
      {
@@ -409,7 +423,7 @@
              {
                  return;
              }
-@@ -607,6 +734,8 @@
+@@ -607,6 +743,8 @@
  
          this.provider.onWorldUpdateEntities();
          super.updateEntities();
@@ -418,7 +432,7 @@
      }
  
      @Override
-@@ -684,6 +813,7 @@
+@@ -684,6 +822,7 @@
          {
              int i = this.pendingTickListEntriesTreeSet.size();
  
@@ -426,7 +440,7 @@
              if (i != this.pendingTickListEntriesHashSet.size())
              {
                  throw new IllegalStateException("TickNextTick list out of synch");
-@@ -692,7 +822,14 @@
+@@ -692,7 +831,14 @@
              {
                  if (i > 65536)
                  {
@@ -442,7 +456,7 @@
                  }
  
                  this.profiler.startSection("cleaning");
-@@ -719,7 +856,10 @@
+@@ -719,7 +865,10 @@
                  {
                      NextTickListEntry nextticklistentry1 = iterator.next();
                      iterator.remove();
@@ -454,7 +468,7 @@
  
                      if (this.isAreaLoaded(nextticklistentry1.position.add(0, 0, 0), nextticklistentry1.position.add(0, 0, 0)))
                      {
-@@ -818,6 +958,7 @@
+@@ -818,6 +967,7 @@
          return list;
      }
  
@@ -462,7 +476,7 @@
      @Override
      public void updateEntityWithOptionalForce(Entity entityIn, boolean forceUpdate)
      {
-@@ -833,6 +974,7 @@
+@@ -833,6 +983,7 @@
  
          super.updateEntityWithOptionalForce(entityIn, forceUpdate);
      }
@@ -470,7 +484,7 @@
  
      private boolean canSpawnNPCs()
      {
-@@ -848,12 +990,69 @@
+@@ -848,12 +999,69 @@
      protected IChunkProvider createChunkProvider()
      {
          IChunkLoader ichunkloader = this.saveHandler.getChunkLoader(this.provider);
@@ -541,7 +555,7 @@
          return !this.server.isBlockProtected(this, pos, player) && this.getWorldBorder().contains(pos);
      }
  
-@@ -919,6 +1118,7 @@
+@@ -919,6 +1127,7 @@
          }
          else
          {
@@ -549,7 +563,7 @@
              this.findingSpawnPoint = true;
              BiomeProvider biomeprovider = this.provider.getBiomeProvider();
              List<Biome> list = biomeprovider.getBiomesToSpawnIn();
-@@ -928,6 +1128,23 @@
+@@ -928,6 +1137,23 @@
              int j = this.provider.getAverageGroundLevel();
              int k = 8;
  
@@ -573,7 +587,7 @@
              if (blockpos != null)
              {
                  i = blockpos.getX();
-@@ -940,7 +1157,7 @@
+@@ -940,7 +1166,7 @@
  
              int l = 0;
  
@@ -582,7 +596,7 @@
              {
                  i += random.nextInt(64) - random.nextInt(64);
                  k += random.nextInt(64) - random.nextInt(64);
-@@ -990,6 +1207,7 @@
+@@ -990,6 +1216,7 @@
  
          if (chunkproviderserver.canSave())
          {
@@ -590,7 +604,7 @@
              if (progressCallback != null)
              {
                  progressCallback.displaySavingString("Saving level");
-@@ -1003,14 +1221,16 @@
+@@ -1003,14 +1230,16 @@
              }
  
              chunkproviderserver.saveChunks(all);
@@ -608,7 +622,7 @@
          }
      }
  
-@@ -1036,6 +1256,12 @@
+@@ -1036,6 +1265,12 @@
              }
          }
  
@@ -621,7 +635,7 @@
          this.worldInfo.setBorderSize(this.getWorldBorder().getDiameter());
          this.worldInfo.getBorderCenterX(this.getWorldBorder().getCenterX());
          this.worldInfo.getBorderCenterZ(this.getWorldBorder().getCenterZ());
-@@ -1047,6 +1273,13 @@
+@@ -1047,6 +1282,13 @@
          this.worldInfo.setBorderLerpTime(this.getWorldBorder().getTimeUntilTarget());
          this.saveHandler.saveWorldInfoWithPlayer(this.worldInfo, this.server.getPlayerList().getHostPlayerData());
          this.mapStorage.saveAllData();
@@ -635,7 +649,7 @@
      }
  
      @Override
-@@ -1060,7 +1293,7 @@
+@@ -1060,7 +1302,7 @@
      {
          for (Entity entity : Lists.newArrayList(entityCollection))
          {
@@ -644,7 +658,7 @@
              {
                  this.loadedEntityList.add(entity);
                  this.onEntityAdded(entity);
-@@ -1072,7 +1305,7 @@
+@@ -1072,7 +1314,7 @@
      {
          if (entityIn.isDead)
          {
@@ -653,7 +667,7 @@
              return false;
          }
          else
-@@ -1091,7 +1324,7 @@
+@@ -1091,7 +1333,7 @@
                  {
                      if (!(entityIn instanceof EntityPlayer))
                      {
@@ -662,7 +676,7 @@
                          return false;
                      }
  
-@@ -1142,6 +1375,15 @@
+@@ -1142,6 +1384,15 @@
      @Override
      public boolean addWeatherEffect(Entity entityIn)
      {
@@ -678,7 +692,7 @@
          if (super.addWeatherEffect(entityIn))
          {
              this.server
-@@ -1152,7 +1394,7 @@
+@@ -1152,7 +1403,7 @@
                  entityIn.posY,
                  entityIn.posZ,
                  512.0,
@@ -687,7 +701,7 @@
                  new SPacketSpawnGlobalEntity(entityIn)
              );
              return true;
-@@ -1179,11 +1421,19 @@
+@@ -1179,11 +1430,19 @@
          @Nullable Entity entityIn, double x, double y, double z, float strength, boolean causesFire, boolean damagesTerrain
      )
      {
@@ -710,7 +724,7 @@
          {
              explosion.clearAffectedBlockPositions();
          }
-@@ -1230,6 +1480,7 @@
+@@ -1230,6 +1489,7 @@
              {
                  if (this.fireBlockEvent(blockeventdata))
                  {
@@ -718,7 +732,7 @@
                      this.server
                      .getPlayerList()
                      .sendToAllNearExcept(
-@@ -1238,7 +1489,7 @@
+@@ -1238,7 +1498,7 @@
                          blockeventdata.getPosition().getY(),
                          blockeventdata.getPosition().getZ(),
                          64.0,
@@ -727,7 +741,7 @@
                          new SPacketBlockAction(
                              blockeventdata.getPosition(), blockeventdata.getBlock(), blockeventdata.getEventID(), blockeventdata.getEventParameter()
                          )
-@@ -1273,29 +1524,33 @@
+@@ -1273,29 +1533,33 @@
          {
              this.server
              .getPlayerList()
@@ -767,7 +781,7 @@
          }
      }
  
-@@ -1358,23 +1613,30 @@
+@@ -1358,23 +1622,30 @@
          int... particleArguments
      )
      {
@@ -803,7 +817,7 @@
              this.sendPacketWithinDistance(entityplayermp, longDistance, xCoord, yCoord, zCoord, spacketparticles);
          }
      }
-@@ -1456,6 +1718,11 @@
+@@ -1456,6 +1727,11 @@
      public FunctionManager getFunctionManager()
      {
          return this.functionManager;

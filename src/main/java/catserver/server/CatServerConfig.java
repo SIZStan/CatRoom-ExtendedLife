@@ -45,6 +45,9 @@ public class CatServerConfig {
     public boolean enableWorldEditCompatible = true;
     public boolean enableCitizensCompatible = true;
     public boolean enableSuperiorSkyblock2Compatible = true;
+    public boolean enableAdyeshachCompatible = true;
+    public boolean enableChemdahCompatible = true;
+    public boolean enableDungeonPlusCompatible = true;
     public List<String> disableHopperMoveEventWorlds = Lists.<String>newArrayList();
 
     public boolean waitForgeServerChatEvent = false;
@@ -53,6 +56,16 @@ public class CatServerConfig {
     public boolean bridgeForgeAttackEventToBukkit = true; // CREF
 
     public int craftRequestThrottle = 20;
+    /** 每 tick、每个维度从 pending 队列最多完成多少次整区块列发送。原版等价为 82。 */
+    public int maxChunkSendsPerTick = 82;
+    /** 每名玩家两次完整区块包之间最少相隔的世界 tick。小于等于 0 关闭。 */
+    public int minTicksBetweenChunkSendsPerPlayer = 0;
+    /** 每 tick、每个维度每名玩家最多接收多少条完整区块包。小于等于 0 不限制。 */
+    public int maxChunkSendsPerPlayerPerTick = 0;
+    /** 每 tick、每个维度最多广播多少批区块内方块差分。0 不限制。 */
+    public int maxChunkBlockDeltaBroadcastsPerTick = 0;
+    /** 差分预算用尽时：false 留到下个 tick，true 丢弃本批。 */
+    public boolean discardBlockDeltasWhenOverBudget = false;
     public int itemNBTThrottle = 200;
     public boolean limitFastClickGUI = false;
     public int clickGUIThrottle = 50;
@@ -104,11 +117,19 @@ public class CatServerConfig {
         enableWorldEditCompatible = getOrWriteBooleanConfig("plugin.patcher.enableWorldEditCompatible", enableWorldEditCompatible);
         enableCitizensCompatible = getOrWriteBooleanConfig("plugin.patcher.enableCitizensCompatible", enableCitizensCompatible);
         enableSuperiorSkyblock2Compatible = getOrWriteBooleanConfig("plugin.patcher.enableSuperiorSkyblock2Compatible", enableSuperiorSkyblock2Compatible);
+        enableAdyeshachCompatible = getOrWriteBooleanConfig("plugin.patcher.enableAdyeshachCompatible", enableAdyeshachCompatible);
+        enableChemdahCompatible = getOrWriteBooleanConfig("plugin.patcher.enableChemdahCompatible", enableChemdahCompatible);
+        enableDungeonPlusCompatible = getOrWriteBooleanConfig("plugin.patcher.enableDungeonPlusCompatible", enableDungeonPlusCompatible);
         disableHopperMoveEventWorlds = getOrWriteStringListConfig("plugin.disableHopperMoveEventWorlds", disableHopperMoveEventWorlds);
         // async
         waitForgeServerChatEvent = getOrWriteBooleanConfig("async.waitForgeServerChatEvent", waitForgeServerChatEvent);
         // network
         craftRequestThrottle = getOrWriteIntConfig("network.packetLimit.craftRequestThrottle", craftRequestThrottle);
+        maxChunkSendsPerTick = Math.max(1, Math.min(256, getOrWriteIntConfig("network.maxChunkSendsPerTick", maxChunkSendsPerTick)));
+        minTicksBetweenChunkSendsPerPlayer = Math.max(0, Math.min(2000, getOrWriteIntConfig("network.minTicksBetweenChunkSendsPerPlayer", minTicksBetweenChunkSendsPerPlayer)));
+        maxChunkSendsPerPlayerPerTick = Math.max(0, Math.min(512, getOrWriteIntConfig("network.maxChunkSendsPerPlayerPerTick", maxChunkSendsPerPlayerPerTick)));
+        maxChunkBlockDeltaBroadcastsPerTick = Math.max(0, Math.min(100000, getOrWriteIntConfig("network.maxChunkBlockDeltaBroadcastsPerTick", maxChunkBlockDeltaBroadcastsPerTick)));
+        discardBlockDeltasWhenOverBudget = getOrWriteBooleanConfig("network.discardBlockDeltasWhenOverBudget", discardBlockDeltasWhenOverBudget);
         itemNBTThrottle = getOrWriteIntConfig("network.packetLimit.itemNBTThrottle", itemNBTThrottle);
         limitFastClickGUI = getOrWriteBooleanConfig("network.packetLimit.fastClickGUI", config.getBoolean("vanilla.limitFastClickGUI", limitFastClickGUI));
         clickGUIThrottle = getOrWriteIntConfig("network.packetLimit.clickGUIThrottle", clickGUIThrottle);

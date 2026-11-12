@@ -7,9 +7,14 @@
  import com.google.common.base.Predicate;
  import com.google.common.collect.AbstractIterator;
  import com.google.common.collect.ComparisonChain;
-@@ -10,9 +11,12 @@
+@@ -7,12 +8,17 @@
+ import com.google.common.collect.Sets;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
++import java.util.ArrayDeque;
  import java.util.Collections;
  import java.util.Comparator;
++import java.util.IdentityHashMap;
  import java.util.Iterator;
 +import java.util.LinkedList;
  import java.util.List;
@@ -20,7 +25,7 @@
  import net.minecraft.entity.player.EntityPlayerMP;
  import net.minecraft.util.math.BlockPos;
  import net.minecraft.util.math.ChunkPos;
-@@ -38,12 +42,12 @@
+@@ -38,12 +44,12 @@
          }
      };
      private final WorldServer world;
@@ -39,7 +44,7 @@
      private int playerViewRadius;
      private long previousTotalWorldTime;
      private boolean sortMissingChunks = true;
-@@ -52,7 +56,7 @@
+@@ -52,7 +58,7 @@
      public PlayerChunkMap(WorldServer serverWorld)
      {
          this.world = serverWorld;
@@ -48,7 +53,13 @@
      }
  
      public WorldServer getWorldServer()
-@@ -104,7 +108,7 @@
+@@ -99,12 +105,13 @@
+     public void tick()
+     {
+         long i = this.world.getTotalWorldTime();
++        this.catserverResetChunkSendBudgetsIfNewWorldTick(i);
+ 
+         if (i - this.previousTotalWorldTime > 8000L)
          {
              this.previousTotalWorldTime = i;
  
@@ -57,7 +68,7 @@
              {
                  PlayerChunkMapEntry playerchunkmapentry = this.entries.get(j);
                  playerchunkmapentry.update();
-@@ -150,6 +154,12 @@
+@@ -150,6 +157,12 @@
          {
              long l = System.nanoTime() + 50000000L;
              int k = 49;
@@ -70,7 +81,7 @@
              Iterator<PlayerChunkMapEntry> iterator = this.entriesWithoutChunks.iterator();
  
              while (iterator.hasNext())
-@@ -169,13 +179,20 @@
+@@ -169,29 +182,35 @@
                              this.pendingSendToPlayers.remove(playerchunkmapentry1);
                          }
  
@@ -92,7 +103,34 @@
          }
  
          if (!this.pendingSendToPlayers.isEmpty())
-@@ -247,8 +264,17 @@
+         {
+-            int i1 = 81;
+             Iterator<PlayerChunkMapEntry> iterator1 = this.pendingSendToPlayers.iterator();
+ 
+             while (iterator1.hasNext())
+             {
+                 PlayerChunkMapEntry playerchunkmapentry3 = iterator1.next();
+ 
+-                if (playerchunkmapentry3.sendToPlayers())
++                if (playerchunkmapentry3.sendToPlayers(true))
+                 {
+                     iterator1.remove();
+ 
+-                    if (--i1 < 0)
++                    if (this.catserverPendingChunkSendRemaining <= 0)
+                     {
+                         break;
+                     }
+@@ -199,6 +218,8 @@
+             }
+         }
+ 
++        this.catserverDrainPendingChunkCatchUps();
++
+         if (this.players.isEmpty())
+         {
+             WorldProvider worldprovider = this.world.provider;
+@@ -247,8 +268,17 @@
          return playerchunkmapentry;
      }
  
@@ -110,7 +148,7 @@
          int i = pos.getX() >> 4;
          int j = pos.getZ() >> 4;
          PlayerChunkMapEntry playerchunkmapentry = this.getEntry(i, j);
-@@ -266,12 +292,20 @@
+@@ -266,12 +296,20 @@
          player.managedPosX = player.posX;
          player.managedPosZ = player.posZ;
  
@@ -134,7 +172,7 @@
          }
  
          this.players.add(player);
-@@ -283,9 +317,9 @@
+@@ -283,9 +321,9 @@
          int i = (int)player.managedPosX >> 4;
          int j = (int)player.managedPosZ >> 4;
  
@@ -146,7 +184,7 @@
              {
                  PlayerChunkMapEntry playerchunkmapentry = this.getEntry(k, l);
  
-@@ -304,7 +338,15 @@
+@@ -304,7 +342,15 @@
      {
          int i = x1 - x2;
          int j = z1 - z2;
@@ -163,7 +201,7 @@
      }
  
      public void updateMovingPlayer(EntityPlayerMP player)
-@@ -323,15 +365,18 @@
+@@ -323,15 +369,18 @@
              int j1 = i - k;
              int k1 = j - l;
  
@@ -185,7 +223,7 @@
                          }
  
                          if (!this.overlaps(l1 - j1, i2 - k1, i, j, i1))
-@@ -349,6 +394,12 @@
+@@ -349,6 +398,12 @@
                  player.managedPosX = player.posX;
                  player.managedPosZ = player.posZ;
                  this.markSortPending();
@@ -198,7 +236,7 @@
              }
          }
      }
-@@ -374,9 +425,9 @@
+@@ -374,9 +429,9 @@
  
                  if (i > 0)
                  {
@@ -210,7 +248,7 @@
                          {
                              PlayerChunkMapEntry playerchunkmapentry = this.getOrCreateEntry(j1, k1);
  
-@@ -389,9 +440,9 @@
+@@ -389,9 +444,9 @@
                  }
                  else
                  {
@@ -222,7 +260,7 @@
                          {
                              if (!this.overlaps(l, i1, j, k, radius))
                              {
-@@ -425,11 +476,13 @@
+@@ -425,11 +480,13 @@
  
      public void entryChanged(PlayerChunkMapEntry entry)
      {
@@ -236,7 +274,7 @@
          ChunkPos chunkpos = entry.getPos();
          long i = getIndex(chunkpos.x, chunkpos.z);
          entry.updateChunkInhabitedTime();
-@@ -440,9 +493,78 @@
+@@ -440,9 +497,194 @@
          this.entriesWithoutChunks.remove(entry);
          Chunk chunk = entry.getChunk();
  
@@ -313,6 +351,122 @@
 +        }
 +
 +        this.markSortPending();
++    }
++
++    private long catserverChunkSendBudgetWorldTime = -1L;
++    private int catserverPendingChunkSendRemaining;
++    private final IdentityHashMap<EntityPlayerMP, Integer> catserverChunkPacketsPerPlayerThisTick = new IdentityHashMap<EntityPlayerMP, Integer>();
++    private final IdentityHashMap<EntityPlayerMP, Long> catserverLastFullChunkPacketWorldTime = new IdentityHashMap<EntityPlayerMP, Long>();
++    private final ArrayDeque<CatserverChunkCatchUp> catserverPendingChunkCatchUps = new ArrayDeque<CatserverChunkCatchUp>();
++    private int catserverBlockDeltaBroadcastsRemaining;
++
++    private static final class CatserverChunkCatchUp {
++        final PlayerChunkMapEntry entry;
++        final EntityPlayerMP worldIn;
++
++        CatserverChunkCatchUp(PlayerChunkMapEntry entryIn, EntityPlayerMP playerIn) {
++            this.entry = entryIn;
++            this.worldIn = playerIn;
++        }
++    }
++
++    private void catserverDrainPendingChunkCatchUps() {
++        while (!this.catserverPendingChunkCatchUps.isEmpty()) {
++            CatserverChunkCatchUp c = this.catserverPendingChunkCatchUps.peekFirst();
++            if (!c.entry.isSentToPlayers() || c.entry.getChunk() == null || !c.entry.players.contains(c.worldIn)) {
++                this.catserverPendingChunkCatchUps.pollFirst();
++                continue;
++            }
++            if (!c.entry.catserverTrySendChunkDataToWatchingPlayer(c.worldIn)) {
++                break;
++            }
++            this.catserverPendingChunkCatchUps.pollFirst();
++        }
++    }
++
++    void catserverEnqueueChunkCatchUp(PlayerChunkMapEntry entry, EntityPlayerMP worldIn) {
++        for (CatserverChunkCatchUp existing : this.catserverPendingChunkCatchUps) {
++            if (existing.entry == entry && existing.worldIn == worldIn) {
++                return;
++            }
++        }
++        this.catserverPendingChunkCatchUps.addLast(new CatserverChunkCatchUp(entry, worldIn));
++    }
++
++    private void catserverResetChunkSendBudgetsIfNewWorldTick(long worldTime) {
++        if (this.catserverChunkSendBudgetWorldTime != worldTime) {
++            this.catserverChunkSendBudgetWorldTime = worldTime;
++            this.catserverPendingChunkSendRemaining = catserver.server.CatServer.getConfig().maxChunkSendsPerTick;
++            this.catserverChunkPacketsPerPlayerThisTick.clear();
++            int blockCap = catserver.server.CatServer.getConfig().maxChunkBlockDeltaBroadcastsPerTick;
++            this.catserverBlockDeltaBroadcastsRemaining = blockCap <= 0 ? Integer.MAX_VALUE : blockCap;
++        }
++    }
++
++    public boolean catserverCanSendBlockDeltaBatch() {
++        int cap = catserver.server.CatServer.getConfig().maxChunkBlockDeltaBroadcastsPerTick;
++        if (cap <= 0) {
++            return true;
++        }
++        return this.catserverBlockDeltaBroadcastsRemaining > 0;
++    }
++
++    public void catserverConsumeBlockDeltaBatch() {
++        int cap = catserver.server.CatServer.getConfig().maxChunkBlockDeltaBroadcastsPerTick;
++        if (cap > 0 && this.catserverBlockDeltaBroadcastsRemaining > 0) {
++            --this.catserverBlockDeltaBroadcastsRemaining;
++        }
++    }
++
++    public boolean catserverIsPerPlayerFullChunkThrottleActive() {
++        catserver.server.CatServerConfig c = catserver.server.CatServer.getConfig();
++        return c.minTicksBetweenChunkSendsPerPlayer > 0 || c.maxChunkSendsPerPlayerPerTick > 0;
++    }
++
++    public boolean catserverCanSendChunkDataToWatchers(List<EntityPlayerMP> watchers, boolean consumePendingDimensionBudget) {
++        long now = this.world.getTotalWorldTime();
++        int interval = catserver.server.CatServer.getConfig().minTicksBetweenChunkSendsPerPlayer;
++        if (watchers != null && interval > 0) {
++            for (EntityPlayerMP p : watchers) {
++                Long last = this.catserverLastFullChunkPacketWorldTime.get(p);
++                if (last != null && now - last.longValue() < (long) interval) {
++                    return false;
++                }
++            }
++        }
++        int per = catserver.server.CatServer.getConfig().maxChunkSendsPerPlayerPerTick;
++        if (watchers != null && per > 0) {
++            for (EntityPlayerMP p : watchers) {
++                int n = this.catserverChunkPacketsPerPlayerThisTick.getOrDefault(p, 0);
++                if (n + 1 > per) {
++                    return false;
++                }
++            }
++        }
++        if (consumePendingDimensionBudget && this.catserverPendingChunkSendRemaining <= 0) {
++            return false;
++        }
++        return true;
++    }
++
++    public void catserverRecordChunkDataSentToWatchers(List<EntityPlayerMP> watchers, boolean consumePendingDimensionBudget) {
++        int per = catserver.server.CatServer.getConfig().maxChunkSendsPerPlayerPerTick;
++        if (watchers != null && per > 0) {
++            for (EntityPlayerMP p : watchers) {
++                Integer cur = this.catserverChunkPacketsPerPlayerThisTick.get(p);
++                this.catserverChunkPacketsPerPlayerThisTick.put(p, cur == null ? 1 : cur.intValue() + 1);
++            }
++        }
++        if (consumePendingDimensionBudget && this.catserverPendingChunkSendRemaining > 0) {
++            --this.catserverPendingChunkSendRemaining;
++        }
++        int interval = catserver.server.CatServer.getConfig().minTicksBetweenChunkSendsPerPlayer;
++        if (watchers != null && interval > 0) {
++            long now = this.world.getTotalWorldTime();
++            for (EntityPlayerMP p : watchers) {
++                this.catserverLastFullChunkPacketWorldTime.put(p, Long.valueOf(now));
++            }
++        }
 +    }
 +    // CatServer end
  }
