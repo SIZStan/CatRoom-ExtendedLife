@@ -42,14 +42,29 @@ public class CatEntityRegistry<K, V> extends RegistryNamespaced<K, V> { // TODO:
     public int getIDForObject(@Nullable V value)
     {
         EntityEntry entry = EntityRegistry.getEntry((Class<? extends Entity>) value);
-        return entry == null ? REGISTRY.getIDForObject(value) : GameData.getEntityRegistry().getID(entry);
+        if (entry != null) {
+            return GameData.getEntityRegistry().getID(entry);
+        }
+        int delegated = REGISTRY.getIDForObject(value);
+        // HolographicDisplays writes the numeric id into this instance's inherited RegistryID.
+        if (delegated >= 0 || value == null) {
+            return delegated;
+        }
+        return super.getIDForObject(value);
     }
 
     @Nullable
     public V getObjectById(int id)
     {
         EntityEntry entry = GameData.getEntityRegistry().getValue(id);
-        return entry == null ? REGISTRY.getObjectById(id) : (V) entry;
+        if (entry != null) {
+            return (V) entry;
+        }
+        V delegated = REGISTRY.getObjectById(id);
+        if (delegated != null) {
+            return delegated;
+        }
+        return super.getObjectById(id);
     }
 
     public Iterator<V> iterator()

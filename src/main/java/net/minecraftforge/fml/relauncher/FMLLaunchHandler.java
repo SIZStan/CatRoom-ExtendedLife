@@ -100,6 +100,18 @@ public class FMLLaunchHandler
 
     private void setupHome()
     {
+        File clientLibrary = new File(minecraftHome, "libraries/minecraft_client.1.12.2.jar");
+        if (clientLibrary.isFile())
+        {
+            try
+            {
+                classLoader.addURL(clientLibrary.toURI().toURL());
+            }
+            catch (java.net.MalformedURLException e)
+            {
+                throw new RuntimeException("Cannot add " + clientLibrary.getAbsolutePath(), e);
+            }
+        }
         FMLInjectionData.build(minecraftHome, classLoader);
         redirectStdOutputToLog();
         FMLLog.log.info("Forge Mod Loader version {}.{}.{}.{} for Minecraft {} loading", FMLInjectionData.major, FMLInjectionData.minor,

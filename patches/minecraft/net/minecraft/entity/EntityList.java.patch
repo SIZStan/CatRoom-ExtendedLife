@@ -9,7 +9,7 @@
 -    public static final Set<ResourceLocation> KNOWN_TYPES = Sets.newHashSet();
 -    private static final List<String> OLD_NAMES = Lists.newArrayList();
 +    private static final Set<ResourceLocation> EXTRA_NAMES = Sets.newHashSet();
-+    public static final catserver.server.entity.CatEntityRegistry<ResourceLocation, Class<? extends Entity>> REGISTRY = new catserver.server.entity.CatEntityRegistry<>(); // CatServer - compatible with bukkit plugin
++    public static final RegistryNamespaced<ResourceLocation, Class<? extends Entity>> REGISTRY = new catserver.server.entity.CatEntityRegistry<>(); // CatServer - plugins address this field as RegistryNamespaced
 +    public static final Set<ResourceLocation> KNOWN_TYPES_Legacy = Sets.newHashSet(); // CatServer
 +    private static final List<String> OLD_NAMES_Legacy = Lists.newArrayList(); // CatServer
  

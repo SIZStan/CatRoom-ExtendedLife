@@ -92,6 +92,14 @@ public class Java11Support {
             isSetup = true;
         }
 
+        public static MethodHandles.Lookup trustedLookup() {
+            setup();
+            if (implLookup == null) {
+                throw new IllegalStateException("MethodHandles.Lookup.IMPL_LOOKUP is unavailable");
+            }
+            return implLookup;
+        }
+
         private static MethodHandle getConstructorAccessor(Class<?> enumClass, Class<?>[] additionalParameterTypes) throws Exception {
             Class<?>[] parameterTypes = new Class[additionalParameterTypes.length + 2];
             parameterTypes[0] = String.class;

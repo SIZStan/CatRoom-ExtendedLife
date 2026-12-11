@@ -14,6 +14,7 @@ import net.minecraftforge.gradle.patcher.tasks.GeneratePatches
 import net.minecraftforge.gradle.patcher.tasks.ReobfuscateJar
 import net.minecraftforge.srgutils.IMappingFile
 import org.apache.commons.compress.compressors.lzma.LZMACompressorOutputStream
+import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -21,7 +22,9 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
 import java.nio.file.Files
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 def props = project.properties
 def spec_version = versionDetails().lastTag
@@ -830,9 +833,103 @@ tasks.register('deobfDataLzma') {
     }
 }
 
+def clientLaunchLibrary = tasks.register('clientLaunchLibrary') {
+    def filterTask = tasks.findByName('filterJarNew') ?: tasks.findByName('filterJar')
+    if (filterTask == null) {
+        throw new GradleException('Cannot build the client launch library without filterJarNew.')
+    }
+    def reobfJarFile = layout.buildDirectory.file('reobfJar/output.jar')
+    def serverClasses = layout.buildDirectory.file("${filterTask.name}/output.jar")
+    def vanillaServer = project(':mcp').layout.buildDirectory.file('mcp/downloadServer/server.jar')
+    def outputJar = layout.buildDirectory.file('clientLaunchLibrary/minecraft_client.jar')
+    dependsOn 'reobfJar', filterTask
+    def downloadServer = project(':mcp').tasks.findByName('downloadServer')
+    if (downloadServer != null) {
+        dependsOn downloadServer
+    }
+    inputs.file reobfJarFile
+    inputs.file serverClasses
+    inputs.file vanillaServer
+    outputs.file outputJar
+    doLast {
+        def excluded = new HashSet<String>()
+        [serverClasses.get().asFile, vanillaServer.get().asFile].each { jar ->
+            new ZipFile(jar).withCloseable { zip ->
+                zip.entries().each { excluded.add(it.name) }
+            }
+        }
+        def sideOnly = 'Lnet/minecraftforge/fml/relauncher/SideOnly;'
+        def stripSideOnly = { byte[] raw ->
+            def reader = new ClassReader(raw)
+            def writer = new org.objectweb.asm.ClassWriter(reader, 0)
+            reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                @Override
+                AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                    return descriptor == sideOnly ? null : super.visitAnnotation(descriptor, visible)
+                }
+
+                @Override
+                FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                    def parent = super.visitField(access, name, descriptor, signature, value)
+                    return new FieldVisitor(Opcodes.ASM9, parent) {
+                        @Override
+                        AnnotationVisitor visitAnnotation(String annotationDescriptor, boolean visible) {
+                            return annotationDescriptor == sideOnly ? null : super.visitAnnotation(annotationDescriptor, visible)
+                        }
+                    }
+                }
+
+                @Override
+                MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    def parent = super.visitMethod(access, name, descriptor, signature, exceptions)
+                    return new MethodVisitor(Opcodes.ASM9, parent) {
+                        @Override
+                        AnnotationVisitor visitAnnotation(String annotationDescriptor, boolean visible) {
+                            return annotationDescriptor == sideOnly ? null : super.visitAnnotation(annotationDescriptor, visible)
+                        }
+
+                        @Override
+                        AnnotationVisitor visitParameterAnnotation(int parameter, String annotationDescriptor, boolean visible) {
+                            return annotationDescriptor == sideOnly ? null : super.visitParameterAnnotation(parameter, annotationDescriptor, visible)
+                        }
+                    }
+                }
+            }, 0)
+            return writer.toByteArray()
+        }
+        def out = outputJar.get().asFile
+        out.parentFile.mkdirs()
+        int written = 0
+        new ZipOutputStream(new FileOutputStream(out)).withCloseable { zipOut ->
+            new ZipFile(reobfJarFile.get().asFile).withCloseable { zip ->
+                zip.entries().each { entry ->
+                    if (entry.directory || !entry.name.endsWith('.class') || excluded.contains(entry.name)) {
+                        return
+                    }
+                    def raw = zip.getInputStream(entry).withCloseable { stream -> stream.readAllBytes() }
+                    def stripped = stripSideOnly(raw)
+                    zipOut.putNextEntry(new ZipEntry(entry.name))
+                    zipOut.write(stripped)
+                    zipOut.closeEntry()
+                    written++
+                }
+            }
+        }
+        if (written == 0) {
+            throw new GradleException('Client launch library contains no classes.')
+        }
+        logger.lifecycle("Client launch library: ${written} classes")
+    }
+}
+
 universalJar {
     from(extra_files)
     dependsOn(extractObf2Srg)
+    dependsOn(clientLaunchLibrary)
+    from(clientLaunchLibrary.map { it.outputs.files.singleFile }) {
+        into 'catroom/launch'
+        rename { "minecraft_client.${props.minecraft_version}.jar" }
+    }
     from(extractObf2Srg.output) {
         rename {
             "deobf_data-${props.minecraft_version}.tsrg" // TODO: Spacing?
@@ -850,10 +947,20 @@ universalJar {
         artifacts.each { key, lib ->
             classpath.append("libraries/${lib.downloads.artifact.path} ")
         }
-        classpath += "minecraft_server.${props.minecraft_version}.jar"
+        def natives = Util.getLWJGLNatives(
+                project.configurations.lwjglNatives,
+                project.configurations.testCompile,
+                lwjglLibraries[0],
+                lwjglLibraries[1]
+        )
+        natives.each { key, lib ->
+            classpath.append("libraries/${lib.downloads.artifact.path} ")
+        }
+        classpath.append("libraries/minecraft_client.${props.minecraft_version}.jar ")
+        classpath.append("libraries/minecraft_server.${props.minecraft_version}.jar")
         manifest.attributes([
             'Timestamp'  : new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-            'Main-Class' : 'net.minecraftforge.fml.relauncher.ServerLaunchWrapper',
+            'Main-Class' : 'catserver.server.CatServerLaunch',
             'Class-Path' : classpath.toString(),
             'Tweak-Class': 'net.minecraftforge.fml.common.launcher.FMLTweaker'
         ])

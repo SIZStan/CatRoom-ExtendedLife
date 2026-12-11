@@ -18,11 +18,9 @@ import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 
 import catroom.asm.GuavaFuturesFix;
-import catserver.server.launch.Java11Support;
 import io.netty.util.internal.ConcurrentSet;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import org.apache.commons.lang3.Validate;
 import org.bukkit.plugin.InvalidPluginException;
 import org.bukkit.plugin.PluginDescriptionFile;
@@ -30,6 +28,9 @@ import org.bukkit.plugin.PluginDescriptionFile;
 import catserver.server.CatServer;
 import catserver.server.patcher.IPatcher;
 import catserver.server.patcher.PatcherManager;
+import catserver.server.launch.PackageVersionFix;
+import catserver.server.patcher.java25.Java25DragonCorePatcher;
+import catserver.server.patcher.java25.Java25DungeonPlusPatcher;
 import catserver.server.patcher.java25.Java25PluginPatcher;
 import catserver.server.remapper.*;
 
@@ -61,6 +62,8 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
 
     private IPatcher patcher;
     private final Java25PluginPatcher java25Patcher;
+    private final Java25DragonCorePatcher java25DragonCorePatcher;
+    private final Java25DungeonPlusPatcher java25DungeonPlusPatcher;
 
     private ConcurrentSet<Package> fixedPackages = new ConcurrentSet<Package>();
 
@@ -87,6 +90,12 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
         this.patcher = PatcherManager.getPluginPatcher(description.getName());
         this.java25Patcher = Java25PluginPatcher.prepare(description.getName(), description.getVersion(), jar,
                 CatServer.getConfig().enableEssentialsLegacyCurrencyCompatible, Runtime.version().feature(),
+                message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
+        this.java25DragonCorePatcher = Java25DragonCorePatcher.prepare(description.getName(), description.getVersion(), jar,
+                CatServer.getConfig().enableDragonCoreNashornCompatible, Runtime.version().feature(),
+                message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
+        this.java25DungeonPlusPatcher = Java25DungeonPlusPatcher.prepare(description.getName(), description.getVersion(), jar,
+                CatServer.getConfig().enableDungeonPlusUnsafeCompatible, Runtime.version().feature(),
                 message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
 
         try {
@@ -188,6 +197,21 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
         javaPlugin.init(loader, loader.server, description, dataFolder, file, this);
     }
 
+    private byte[] patchedJava25Class(String name) {
+        if (java25Patcher != null) {
+            byte[] patched = java25Patcher.getPatchedClass(name);
+            if (patched != null) return patched;
+        }
+        if (java25DragonCorePatcher != null) {
+            byte[] patched = java25DragonCorePatcher.getPatchedClass(name);
+            if (patched != null) return patched;
+        }
+        if (java25DungeonPlusPatcher != null) {
+            return java25DungeonPlusPatcher.getPatchedClass(name);
+        }
+        return null;
+    }
+
     private Class<?> remappedFindClass(String name) throws ClassNotFoundException {
         Class<?> result = null;
 
@@ -202,7 +226,7 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
                     URL jarURL = jarURLConnection.getJarFileURL();
 
                     // Remap the classes. Java 25 patches replace the original bytes before remap.
-                    byte[] java25Class = java25Patcher == null ? null : java25Patcher.getPatchedClass(name);
+                    byte[] java25Class = patchedJava25Class(name);
                     InputStream classStream = stream;
                     if (java25Class != null) {
                         stream.close();
@@ -262,30 +286,9 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
             Attributes attr = manifest.getMainAttributes();
             if (attr != null) {
                 try {
-                    if (Java11Support.enable) {
-                        try {
-                            Object versionInfo = Java11Support.FieldHelper.get(pkg, Package.class.getDeclaredField("versionInfo"));
-                            if (versionInfo != null) {
-                                Class<?> classVersionInfo = Class.forName("java.lang.Package$VersionInfo");
-                                Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("specTitle"), attr.getValue(Attributes.Name.SPECIFICATION_TITLE));
-                                Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("specVersion"), attr.getValue(Attributes.Name.SPECIFICATION_VERSION));
-                                Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("specVendor"), attr.getValue(Attributes.Name.SPECIFICATION_VENDOR));
-                                Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("implTitle"), attr.getValue(Attributes.Name.IMPLEMENTATION_TITLE));
-                                Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("implVersion"), attr.getValue(Attributes.Name.IMPLEMENTATION_VERSION));
-                                Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("implVendor"), attr.getValue(Attributes.Name.IMPLEMENTATION_VENDOR));
-                            }
-                            return;
-                        } catch (Exception ignored) {}
-                    }
-
-                    try {
-                        ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.SPECIFICATION_TITLE), "specTitle", null);
-                        ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.SPECIFICATION_VERSION), "specVersion", null);
-                        ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.SPECIFICATION_VENDOR), "specVendor", null);
-                        ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.IMPLEMENTATION_TITLE), "implTitle", null);
-                        ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.IMPLEMENTATION_VERSION), "implVersion", null);
-                        ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.IMPLEMENTATION_VENDOR), "implVendor", null);
-                    } catch (Exception ignored) {}
+                    PackageVersionFix.apply(pkg, manifest);
+                } catch (RuntimeException e) {
+                    CatServer.log.warn("[CatRoom] Could not apply package manifest version for " + pkg.getName() + ": " + e.getMessage());
                 } finally {
                     fixedPackages.add(pkg);
                 }

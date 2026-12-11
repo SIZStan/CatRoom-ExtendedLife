@@ -6,10 +6,9 @@ import net.md_5.specialsource.JarMapping;
 import net.md_5.specialsource.provider.ClassLoaderProvider;
 import net.md_5.specialsource.provider.JointProvider;
 import net.md_5.specialsource.repo.RuntimeRepo;
-import net.minecraft.launchwrapper.Launch;
+import catserver.server.launch.PackageVersionFix;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 import java.io.InputStream;
 import java.net.JarURLConnection;
@@ -153,30 +152,9 @@ public class CatURLClassLoader extends URLClassLoader {
             return;
         }
         try {
-            if (catserver.server.launch.Java11Support.enable) {
-                try {
-                    Object versionInfo = catserver.server.launch.Java11Support.FieldHelper.get(pkg, Package.class.getDeclaredField("versionInfo"));
-                    if (versionInfo != null) {
-                        Class<?> classVersionInfo = Class.forName("java.lang.Package$VersionInfo");
-                        catserver.server.launch.Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("specTitle"), attr.getValue(Attributes.Name.SPECIFICATION_TITLE));
-                        catserver.server.launch.Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("specVersion"), attr.getValue(Attributes.Name.SPECIFICATION_VERSION));
-                        catserver.server.launch.Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("specVendor"), attr.getValue(Attributes.Name.SPECIFICATION_VENDOR));
-                        catserver.server.launch.Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("implTitle"), attr.getValue(Attributes.Name.IMPLEMENTATION_TITLE));
-                        catserver.server.launch.Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("implVersion"), attr.getValue(Attributes.Name.IMPLEMENTATION_VERSION));
-                        catserver.server.launch.Java11Support.FieldHelper.set(versionInfo, classVersionInfo.getDeclaredField("implVendor"), attr.getValue(Attributes.Name.IMPLEMENTATION_VENDOR));
-                    }
-                    return;
-                } catch (Exception ignored) {}
-            }
-
-            try {
-                ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.SPECIFICATION_TITLE), "specTitle", null);
-                ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.SPECIFICATION_VERSION), "specVersion", null);
-                ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.SPECIFICATION_VENDOR), "specVendor", null);
-                ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.IMPLEMENTATION_TITLE), "implTitle", null);
-                ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.IMPLEMENTATION_VERSION), "implVersion", null);
-                ReflectionHelper.setPrivateValue(Package.class, pkg, attr.getValue(Attributes.Name.IMPLEMENTATION_VENDOR), "implVendor", null);
-            } catch (Exception ignored) {}
+            PackageVersionFix.apply(pkg, manifest);
+        } catch (RuntimeException e) {
+            MinecraftServer.LOGGER.warn("[CatRoom] Could not apply package manifest version for {}: {}", pkg.getName(), e.getMessage());
         } finally {
             fixedPackages.add(pkg);
         }

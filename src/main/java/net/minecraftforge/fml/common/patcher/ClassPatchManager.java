@@ -105,7 +105,8 @@ public class ClassPatchManager {
             }
             else if (!patch.existsAtTarget)
             {
-                FMLLog.log.warn("Patcher expecting empty class data file for {}, but received non-empty", patch.targetClassName);
+                FMLLog.log.debug("Keeping existing class {} instead of applying a patch that expects no class file", patch.targetClassName);
+                continue;
             }
             else if (patch.existsAtTarget && (inputData == null || inputData.length == 0))
             {
