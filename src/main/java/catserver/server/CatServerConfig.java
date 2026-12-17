@@ -51,6 +51,9 @@ public class CatServerConfig {
     public boolean enableEssentialsLegacyCurrencyCompatible = true;
     public boolean enableDragonCoreNashornCompatible = true;
     public boolean enableDungeonPlusUnsafeCompatible = true;
+    public boolean enableAdyeshachUnsafeCompatible = true;
+    public boolean enableAttributePlusUnsafeCompatible = true;
+    public boolean enableAttributePlusNashornCompatible = true;
     public boolean enableVoidGenJsonCompatible = true;
     public List<String> disableHopperMoveEventWorlds = Lists.<String>newArrayList();
 
@@ -127,6 +130,9 @@ public class CatServerConfig {
         enableEssentialsLegacyCurrencyCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableEssentialsLegacyCurrencyCompatible", enableEssentialsLegacyCurrencyCompatible);
         enableDragonCoreNashornCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableDragonCoreNashornCompatible", enableDragonCoreNashornCompatible);
         enableDungeonPlusUnsafeCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableDungeonPlusUnsafeCompatible", enableDungeonPlusUnsafeCompatible);
+        enableAdyeshachUnsafeCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableAdyeshachUnsafeCompatible", enableAdyeshachUnsafeCompatible);
+        enableAttributePlusUnsafeCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableAttributePlusUnsafeCompatible", enableAttributePlusUnsafeCompatible);
+        enableAttributePlusNashornCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableAttributePlusNashornCompatible", enableAttributePlusNashornCompatible);
         enableVoidGenJsonCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableVoidGenJsonCompatible", enableVoidGenJsonCompatible);
         disableHopperMoveEventWorlds = getOrWriteStringListConfig("plugin.disableHopperMoveEventWorlds", disableHopperMoveEventWorlds);
         // async

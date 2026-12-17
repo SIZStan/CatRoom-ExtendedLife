@@ -58,13 +58,49 @@ public class ReflectionMethods {
 
     // Class.getDeclaredMethod
     public static Method getDeclaredMethod(Class<?> inst, String name, Class<?>...parameterTypes) throws NoSuchMethodException, SecurityException {
-        if (RemapUtils.isNeedRemapClass(inst, true))
+        boolean remap = RemapUtils.isNeedRemapClass(inst, true);
+        if (remap)
             name = RemapUtils.mapMethod(inst, name, parameterTypes);
+        Class<?>[] parameters = parameterTypes == null ? new Class<?>[0] : parameterTypes;
         try {
-            return inst.getDeclaredMethod(name, parameterTypes);
+            return inst.getDeclaredMethod(name, parameters);
         } catch (NoClassDefFoundError e) {
             throw new NoSuchMethodException(e.toString());
+        } catch (NoSuchMethodException e) {
+            // Plugin Class.forName can resolve a parameter type from a different loader than the one
+            // that linked the target method. Names match; Class identity does not.
+            if (!remap) {
+                Method matched = matchByTypeName(inst, name, parameters);
+                if (matched != null) return matched;
+            }
+            throw e;
         }
+    }
+
+    private static Method matchByTypeName(Class<?> inst, String name, Class<?>[] parameterTypes) {
+        Method[] methods;
+        try {
+            methods = inst.getDeclaredMethods();
+        } catch (NoClassDefFoundError e) {
+            return null;
+        }
+        Method found = null;
+        for (Method method : methods) {
+            if (!method.getName().equals(name)) continue;
+            Class<?>[] actual = method.getParameterTypes();
+            if (actual.length != parameterTypes.length) continue;
+            boolean namesMatch = true;
+            for (int i = 0; i < actual.length; i++) {
+                if (parameterTypes[i] == null || !actual[i].getName().equals(parameterTypes[i].getName())) {
+                    namesMatch = false;
+                    break;
+                }
+            }
+            if (!namesMatch) continue;
+            if (found != null) return null;
+            found = method;
+        }
+        return found;
     }
 
     // Class.getDeclaredMethods

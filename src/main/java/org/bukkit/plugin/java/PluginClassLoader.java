@@ -29,9 +29,11 @@ import catserver.server.CatServer;
 import catserver.server.patcher.IPatcher;
 import catserver.server.patcher.PatcherManager;
 import catserver.server.launch.PackageVersionFix;
+import catserver.server.patcher.java25.Java25AttributePlusNashornPatcher;
 import catserver.server.patcher.java25.Java25DragonCorePatcher;
 import catserver.server.patcher.java25.Java25DungeonPlusPatcher;
 import catserver.server.patcher.java25.Java25PluginPatcher;
+import catserver.server.patcher.java25.Java25TabooLibUnsafePatcher;
 import catserver.server.patcher.java25.Java25VoidGenPatcher;
 import catserver.server.remapper.*;
 
@@ -65,6 +67,8 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
     private final Java25PluginPatcher java25Patcher;
     private final Java25DragonCorePatcher java25DragonCorePatcher;
     private final Java25DungeonPlusPatcher java25DungeonPlusPatcher;
+    private final Java25TabooLibUnsafePatcher java25TabooLibUnsafePatcher;
+    private final Java25AttributePlusNashornPatcher java25AttributePlusNashornPatcher;
     private final Java25VoidGenPatcher java25VoidGenPatcher;
 
     private ConcurrentSet<Package> fixedPackages = new ConcurrentSet<Package>();
@@ -98,6 +102,13 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
                 message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
         this.java25DungeonPlusPatcher = Java25DungeonPlusPatcher.prepare(description.getName(), description.getVersion(), jar,
                 CatServer.getConfig().enableDungeonPlusUnsafeCompatible, Runtime.version().feature(),
+                message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
+        this.java25TabooLibUnsafePatcher = Java25TabooLibUnsafePatcher.prepare(description.getName(), description.getVersion(), jar,
+                tabooLibUnsafeEnabled(description.getName()), Runtime.version().feature(),
+                message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
+        this.java25AttributePlusNashornPatcher = Java25AttributePlusNashornPatcher.prepare(description.getName(), description.getVersion(), jar,
+                "AttributePlus".equals(description.getName()) && CatServer.getConfig().enableAttributePlusNashornCompatible,
+                Runtime.version().feature(),
                 message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
         this.java25VoidGenPatcher = Java25VoidGenPatcher.prepare(description.getName(), description.getVersion(), jar,
                 CatServer.getConfig().enableVoidGenJsonCompatible, Runtime.version().feature(),
@@ -215,10 +226,24 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
             byte[] patched = java25DungeonPlusPatcher.getPatchedClass(name);
             if (patched != null) return patched;
         }
+        if (java25TabooLibUnsafePatcher != null) {
+            byte[] patched = java25TabooLibUnsafePatcher.getPatchedClass(name);
+            if (patched != null) return patched;
+        }
+        if (java25AttributePlusNashornPatcher != null) {
+            byte[] patched = java25AttributePlusNashornPatcher.getPatchedClass(name);
+            if (patched != null) return patched;
+        }
         if (java25VoidGenPatcher != null) {
             return java25VoidGenPatcher.getPatchedClass(name);
         }
         return null;
+    }
+
+    private static boolean tabooLibUnsafeEnabled(String pluginName) {
+        if ("Adyeshach".equals(pluginName)) return CatServer.getConfig().enableAdyeshachUnsafeCompatible;
+        if ("AttributePlus".equals(pluginName)) return CatServer.getConfig().enableAttributePlusUnsafeCompatible;
+        return false;
     }
 
     private Class<?> remappedFindClass(String name) throws ClassNotFoundException {

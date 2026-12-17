@@ -2,11 +2,14 @@ package org.bukkit;
 
 import java.io.File;
 import org.bukkit.generator.ChunkGenerator;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
@@ -16,6 +19,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.material.MaterialData;
 import org.bukkit.metadata.Metadatable;
 import org.bukkit.plugin.messaging.PluginMessageRecipient;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Consumer;
 import org.bukkit.util.Vector;
 
@@ -454,6 +458,46 @@ public interface World extends PluginMessageRecipient, Metadatable {
      * @return the collection of entities near location. This will always be a non-null collection.
      */
     public Collection<Entity> getNearbyEntities(Location location, double x, double y, double z);
+
+    /**
+     * 1.13 overload. Filters the rectangular search used by {@link #getNearbyEntities(Location, double, double, double)}.
+     */
+    default Collection<Entity> getNearbyEntities(Location location, double x, double y, double z, Predicate<Entity> filter) {
+        Collection<Entity> nearby = getNearbyEntities(location, x, y, z);
+        if (filter == null) {
+            return nearby;
+        }
+        List<Entity> result = new ArrayList<Entity>(nearby.size());
+        for (Entity entity : nearby) {
+            if (filter.test(entity)) {
+                result.add(entity);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 1.13 overload used by MythicMobsExtension. The box is searched from its center, then clipped with {@link BoundingBox#contains(double, double, double)}.
+     */
+    default Collection<Entity> getNearbyEntities(BoundingBox box, Predicate<Entity> filter) {
+        if (box == null) {
+            return Collections.emptyList();
+        }
+        Location center = new Location(this, box.getCenterX(), box.getCenterY(), box.getCenterZ());
+        Collection<Entity> nearby = getNearbyEntities(center, box.getWidthX() * 0.5, box.getHeight() * 0.5, box.getWidthZ() * 0.5);
+        List<Entity> result = new ArrayList<Entity>();
+        for (Entity entity : nearby) {
+            Location at = entity.getLocation();
+            if (!box.contains(at.getX(), at.getY(), at.getZ())) {
+                continue;
+            }
+            if (filter != null && !filter.test(entity)) {
+                continue;
+            }
+            result.add(entity);
+        }
+        return result;
+    }
 
     /**
      * Gets the unique name of this world
