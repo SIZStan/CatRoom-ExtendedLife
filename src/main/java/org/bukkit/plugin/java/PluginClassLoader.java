@@ -32,6 +32,7 @@ import catserver.server.launch.PackageVersionFix;
 import catserver.server.patcher.java25.Java25DragonCorePatcher;
 import catserver.server.patcher.java25.Java25DungeonPlusPatcher;
 import catserver.server.patcher.java25.Java25PluginPatcher;
+import catserver.server.patcher.java25.Java25VoidGenPatcher;
 import catserver.server.remapper.*;
 
 import net.md_5.specialsource.JarMapping;
@@ -64,6 +65,7 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
     private final Java25PluginPatcher java25Patcher;
     private final Java25DragonCorePatcher java25DragonCorePatcher;
     private final Java25DungeonPlusPatcher java25DungeonPlusPatcher;
+    private final Java25VoidGenPatcher java25VoidGenPatcher;
 
     private ConcurrentSet<Package> fixedPackages = new ConcurrentSet<Package>();
 
@@ -96,6 +98,9 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
                 message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
         this.java25DungeonPlusPatcher = Java25DungeonPlusPatcher.prepare(description.getName(), description.getVersion(), jar,
                 CatServer.getConfig().enableDungeonPlusUnsafeCompatible, Runtime.version().feature(),
+                message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
+        this.java25VoidGenPatcher = Java25VoidGenPatcher.prepare(description.getName(), description.getVersion(), jar,
+                CatServer.getConfig().enableVoidGenJsonCompatible, Runtime.version().feature(),
                 message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
 
         try {
@@ -207,7 +212,11 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
             if (patched != null) return patched;
         }
         if (java25DungeonPlusPatcher != null) {
-            return java25DungeonPlusPatcher.getPatchedClass(name);
+            byte[] patched = java25DungeonPlusPatcher.getPatchedClass(name);
+            if (patched != null) return patched;
+        }
+        if (java25VoidGenPatcher != null) {
+            return java25VoidGenPatcher.getPatchedClass(name);
         }
         return null;
     }

@@ -51,6 +51,7 @@ public class CatServerConfig {
     public boolean enableEssentialsLegacyCurrencyCompatible = true;
     public boolean enableDragonCoreNashornCompatible = true;
     public boolean enableDungeonPlusUnsafeCompatible = true;
+    public boolean enableVoidGenJsonCompatible = true;
     public List<String> disableHopperMoveEventWorlds = Lists.<String>newArrayList();
 
     public boolean waitForgeServerChatEvent = false;
@@ -126,6 +127,7 @@ public class CatServerConfig {
         enableEssentialsLegacyCurrencyCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableEssentialsLegacyCurrencyCompatible", enableEssentialsLegacyCurrencyCompatible);
         enableDragonCoreNashornCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableDragonCoreNashornCompatible", enableDragonCoreNashornCompatible);
         enableDungeonPlusUnsafeCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableDungeonPlusUnsafeCompatible", enableDungeonPlusUnsafeCompatible);
+        enableVoidGenJsonCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableVoidGenJsonCompatible", enableVoidGenJsonCompatible);
         disableHopperMoveEventWorlds = getOrWriteStringListConfig("plugin.disableHopperMoveEventWorlds", disableHopperMoveEventWorlds);
         // async
         waitForgeServerChatEvent = getOrWriteBooleanConfig("async.waitForgeServerChatEvent", waitForgeServerChatEvent);

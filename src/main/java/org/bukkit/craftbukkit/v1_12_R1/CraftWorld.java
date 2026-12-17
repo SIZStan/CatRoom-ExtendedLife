@@ -880,17 +880,26 @@ public class CraftWorld implements World {
         return list;
     }
 
+    @Override
     public void save() {
-        this.server.checkSaveState();
-        try {
-            boolean oldSave = world.disableLevelSaving;
+        save(false);
+    }
 
+    // DungeonPlus 1.4.2 calls save(false) via TabooLib. The flag controls
+    // flushing, not saveAllChunks' "all" flag (false would stop at 24 chunks).
+    public void save(boolean flush) {
+        this.server.checkSaveState();
+        boolean oldSave = world.disableLevelSaving;
+        try {
             world.disableLevelSaving = false;
             world.saveAllChunks(true, null);
-
-            world.disableLevelSaving = oldSave;
+            if (flush) {
+                world.flushToDisk();
+            }
         } catch (MinecraftException ex) {
             ex.printStackTrace();
+        } finally {
+            world.disableLevelSaving = oldSave;
         }
     }
 
