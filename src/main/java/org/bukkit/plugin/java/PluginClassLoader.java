@@ -32,6 +32,7 @@ import catserver.server.launch.PackageVersionFix;
 import catserver.server.patcher.java25.Java25AttributePlusNashornPatcher;
 import catserver.server.patcher.java25.Java25DragonCorePatcher;
 import catserver.server.patcher.java25.Java25DungeonPlusPatcher;
+import catserver.server.patcher.java25.Java25GlowApiPatcher;
 import catserver.server.patcher.java25.Java25PluginPatcher;
 import catserver.server.patcher.java25.Java25TabooLibUnsafePatcher;
 import catserver.server.patcher.java25.Java25VoidGenPatcher;
@@ -70,6 +71,7 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
     private final Java25TabooLibUnsafePatcher java25TabooLibUnsafePatcher;
     private final Java25AttributePlusNashornPatcher java25AttributePlusNashornPatcher;
     private final Java25VoidGenPatcher java25VoidGenPatcher;
+    private final Java25GlowApiPatcher java25GlowApiPatcher;
 
     private ConcurrentSet<Package> fixedPackages = new ConcurrentSet<Package>();
 
@@ -112,6 +114,9 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
                 message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
         this.java25VoidGenPatcher = Java25VoidGenPatcher.prepare(description.getName(), description.getVersion(), jar,
                 CatServer.getConfig().enableVoidGenJsonCompatible, Runtime.version().feature(),
+                message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
+        this.java25GlowApiPatcher = Java25GlowApiPatcher.prepare(description.getName(), description.getVersion(), jar,
+                CatServer.getConfig().enableGlowApiReflectionCompatible, Runtime.version().feature(),
                 message -> CatServer.log.info(message), message -> CatServer.log.warn(message));
 
         try {
@@ -233,6 +238,9 @@ public /* CatServer - protected -> public */ final class PluginClassLoader exten
         if (java25AttributePlusNashornPatcher != null) {
             byte[] patched = java25AttributePlusNashornPatcher.getPatchedClass(name);
             if (patched != null) return patched;
+        }
+        if (java25GlowApiPatcher != null) {
+            return java25GlowApiPatcher.getPatchedClass(name);
         }
         if (java25VoidGenPatcher != null) {
             return java25VoidGenPatcher.getPatchedClass(name);

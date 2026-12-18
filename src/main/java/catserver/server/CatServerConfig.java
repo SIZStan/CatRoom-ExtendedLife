@@ -55,6 +55,7 @@ public class CatServerConfig {
     public boolean enableAttributePlusUnsafeCompatible = true;
     public boolean enableAttributePlusNashornCompatible = true;
     public boolean enableVoidGenJsonCompatible = true;
+    public boolean enableGlowApiReflectionCompatible = true;
     public List<String> disableHopperMoveEventWorlds = Lists.<String>newArrayList();
 
     public boolean waitForgeServerChatEvent = false;
@@ -134,6 +135,7 @@ public class CatServerConfig {
         enableAttributePlusUnsafeCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableAttributePlusUnsafeCompatible", enableAttributePlusUnsafeCompatible);
         enableAttributePlusNashornCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableAttributePlusNashornCompatible", enableAttributePlusNashornCompatible);
         enableVoidGenJsonCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableVoidGenJsonCompatible", enableVoidGenJsonCompatible);
+        enableGlowApiReflectionCompatible = getOrWriteBooleanConfig("plugin.java25patcher.enableGlowApiReflectionCompatible", enableGlowApiReflectionCompatible);
         disableHopperMoveEventWorlds = getOrWriteStringListConfig("plugin.disableHopperMoveEventWorlds", disableHopperMoveEventWorlds);
         // async
         waitForgeServerChatEvent = getOrWriteBooleanConfig("async.waitForgeServerChatEvent", waitForgeServerChatEvent);

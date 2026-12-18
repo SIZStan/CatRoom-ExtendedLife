@@ -65,6 +65,15 @@ public final class TerminalHandler
                     // Continue reading after EOT
                     continue;
                 }
+                catch (IllegalStateException e)
+                {
+                    // Windows JLine may redraw the prompt in readLine's cleanup
+                    // after shutdown has already closed the terminal.
+                    boolean stopping = !server.isServerRunning() || server.isServerStopping() || server.isServerStopped();
+                    if (stopping && "Terminal has been closed".equals(e.getMessage()))
+                        break;
+                    throw e;
+                }
 
                 if (line == null)
                     break;

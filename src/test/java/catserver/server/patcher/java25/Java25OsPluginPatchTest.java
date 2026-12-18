@@ -118,11 +118,13 @@ class Java25OsPluginPatchTest {
         assertTrue(config.enableAttributePlusUnsafeCompatible);
         assertTrue(config.enableAttributePlusNashornCompatible);
         assertTrue(config.enableVoidGenJsonCompatible);
+        assertTrue(config.enableGlowApiReflectionCompatible);
         var yaml = YamlConfiguration.loadConfiguration(file.toFile());
         assertTrue(yaml.getBoolean("plugin.java25patcher.enableAdyeshachUnsafeCompatible"));
         assertTrue(yaml.getBoolean("plugin.java25patcher.enableAttributePlusUnsafeCompatible"));
         assertTrue(yaml.getBoolean("plugin.java25patcher.enableAttributePlusNashornCompatible"));
         assertTrue(yaml.getBoolean("plugin.java25patcher.enableVoidGenJsonCompatible"));
+        assertTrue(yaml.getBoolean("plugin.java25patcher.enableGlowApiReflectionCompatible"));
     }
 
     @Test
